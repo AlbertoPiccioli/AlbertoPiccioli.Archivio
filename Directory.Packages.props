@@ -5,7 +5,7 @@
 		<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
 	</PropertyGroup>
 	<ItemGroup Label="DevExpress: intervallo sulla major, vedi README">
-		<PackageVersion Include="DevExpress.ExpressApp" Version="[26.1.5,26.2)" />
+		<PackageVersion Include="DevExpress.ExpressApp" Version="[26.1.7, 26.2.0)" />
 		<PackageVersion Include="DevExpress.ExpressApp.EFCore" Version="[26.1.5,26.2)" />
 		<PackageVersion Include="DevExpress.Persistent.BaseImpl.EFCore" Version="[26.1.5,26.2)" />
 		<PackageVersion Include="DevExpress.ExpressApp.CodeAnalysis" Version="26.1.5" />
@@ -13,7 +13,7 @@
 	<ItemGroup Label="Azure">
 		<PackageVersion Include="Azure.Storage.Blobs" Version="12.27.0" />
 		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
-		<PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.3" />
+		<PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.0" />
 	</ItemGroup>
 	<ItemGroup Label="Dipendenze indirette con vulnerabilità note nelle versioni di DevExpress">
 		<!-- GHSA-qhrr-8q5h-9q3h -->
