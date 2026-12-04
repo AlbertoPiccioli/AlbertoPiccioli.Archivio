@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<RootNamespace>FileSystemData</RootNamespace>
+		<!-- Codice nato senza annotazioni di nullabilità. -->
+		<Nullable>disable</Nullable>
+		<Description>Modulo DevExpress XAF (EF Core) per salvare i file caricati fuori dal database: FileSystemStoreObject (IFileData) sull'archivio scelto all'avvio, disco o Azure Blob. Versione 26.1.x per DevExpress 26.1.</Description>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\AlbertoPiccioli.Archivio\AlbertoPiccioli.Archivio.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="DevExpress.ExpressApp" />
+		<PackageReference Include="DevExpress.ExpressApp.EFCore" />
+		<PackageReference Include="DevExpress.Persistent.BaseImpl.EFCore" />
+		<PackageReference Include="DevExpress.ExpressApp.CodeAnalysis">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+</Project>

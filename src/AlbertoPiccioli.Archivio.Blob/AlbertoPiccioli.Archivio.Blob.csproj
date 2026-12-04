@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<RootNamespace>FileSystemData.Archivi</RootNamespace>
+		<Description>Archivio dei file su Azure Blob Storage per il modulo XAF AlbertoPiccioli.Archivio.Xaf: provider Blob, scelta del provider da configurazione (identità gestita o Azurite) e copia verificata dei file dal disco al container.</Description>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\AlbertoPiccioli.Archivio.Xaf\AlbertoPiccioli.Archivio.Xaf.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Azure.Storage.Blobs" />
+		<PackageReference Include="Azure.Identity" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+	</ItemGroup>
+</Project>

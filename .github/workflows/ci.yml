@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Licenza DevExpress per la compilazione (secret del repository).
+  DevExpress_License: ${{ secrets.DEVEXPRESS_LICENSE }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      # I test Blob girano contro Azurite; senza, risultano saltati.
+      azurite:
+        image: mcr.microsoft.com/azure-storage/azurite
+        ports: ['10000:10000']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Versione
+        id: versione
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            versione="${GITHUB_REF_NAME#v}"
+            prefisso=$(grep -oP '(?<=<VersionPrefix>)[0-9]+\.[0-9]+' Directory.Build.props)
+            if [[ "$versione" != "$prefisso".* ]]; then
+              echo "::error::Il tag $GITHUB_REF_NAME non corrisponde a VersionPrefix ($prefisso.x) in Directory.Build.props"
+              exit 1
+            fi
+            echo "proprieta=-p:Version=$versione" >> "$GITHUB_OUTPUT"
+          else
+            echo "proprieta=-p:VersionSuffix=ci.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          fi
+
+      - run: dotnet restore
+      - run: dotnet list package --vulnerable --include-transitive
+      - run: dotnet build -c Release --no-restore ${{ steps.versione.outputs.proprieta }}
+      - run: dotnet test -c Release --no-build --logger "console;verbosity=normal"
+      - run: dotnet pack -c Release --no-build -o artifacts ${{ steps.versione.outputs.proprieta }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacchetti
+          path: artifacts/*
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pacchetti
+          path: artifacts
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Feed privato su Azure Artifacts. Secret AZURE_ARTIFACTS_PAT: PAT con Packaging (Read & write).
+      - name: Pubblica su Azure Artifacts
+        env:
+          PAT: ${{ secrets.AZURE_ARTIFACTS_PAT }}
+        run: |
+          dotnet nuget add source "https://pkgs.dev.azure.com/piccioli/_packaging/com.albertopiccioli/nuget/v3/index.json" \
+            --name piccioli --username ci --password "$PAT" --store-password-in-clear-text
+          dotnet nuget push "artifacts/*.nupkg" --source piccioli --api-key az --skip-duplicate
+
+      # nuget.org, quando sarà il momento: Trusted Publishing (OIDC), nessuna API key da conservare.
+      # Serve "id-token: write" nelle permissions del job e il criterio configurato su nuget.org.
+      # - uses: NuGet/login@v1
+      #   id: login
+      #   with:
+      #     user: AlbertoPiccioli
+      # - run: dotnet nuget push "artifacts/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate

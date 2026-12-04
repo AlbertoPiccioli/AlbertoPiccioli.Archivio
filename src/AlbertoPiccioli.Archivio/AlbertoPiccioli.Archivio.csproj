@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<RootNamespace>FileSystemData.Archivi</RootNamespace>
+		<Description>Archivio dei file per applicazioni .NET: l'interfaccia IArchivioFile e l'archivio su disco, con la protezione dai percorsi fuori dalla cartella. Nessuna dipendenza.</Description>
+	</PropertyGroup>
+</Project>

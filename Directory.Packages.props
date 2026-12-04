@@ -1,0 +1,32 @@
+<Project>
+	<PropertyGroup>
+		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+		<!-- Le versioni qui sotto valgono anche per le dipendenze indirette (e finiscono nel pacchetto). -->
+		<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+	</PropertyGroup>
+	<ItemGroup Label="DevExpress: intervallo sulla major, vedi README">
+		<PackageVersion Include="DevExpress.ExpressApp" Version="[26.1.5,26.2)" />
+		<PackageVersion Include="DevExpress.ExpressApp.EFCore" Version="[26.1.5,26.2)" />
+		<PackageVersion Include="DevExpress.Persistent.BaseImpl.EFCore" Version="[26.1.5,26.2)" />
+		<PackageVersion Include="DevExpress.ExpressApp.CodeAnalysis" Version="26.1.5" />
+	</ItemGroup>
+	<ItemGroup Label="Azure">
+		<PackageVersion Include="Azure.Storage.Blobs" Version="12.27.0" />
+		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
+		<PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.3" />
+	</ItemGroup>
+	<ItemGroup Label="Dipendenze indirette con vulnerabilità note nelle versioni di DevExpress">
+		<!-- GHSA-qhrr-8q5h-9q3h -->
+		<PackageVersion Include="MessagePack" Version="3.1.12" />
+		<!-- GHSA-2fmv-rv2c-59x7, GHSA-846f-f764-76mx -->
+		<PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+		<!-- GHSA-7hqp-7c5m-4vq6, GHSA-c399-9853-6jmj, GHSA-r955-8q5j-3h83, GHSA-vrv5-2jg9-4mmr -->
+		<PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.15" />
+	</ItemGroup>
+	<ItemGroup Label="Test">
+		<PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.3" />
+		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
+		<PackageVersion Include="xunit" Version="2.9.3" />
+		<PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+	</ItemGroup>
+</Project>

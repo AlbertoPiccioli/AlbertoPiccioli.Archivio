@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AlbertoPiccioli.Archivio.Blob/AlbertoPiccioli.Archivio.Blob.csproj" />
+    <Project Path="src/AlbertoPiccioli.Archivio.Xaf/AlbertoPiccioli.Archivio.Xaf.csproj" />
+    <Project Path="src/AlbertoPiccioli.Archivio/AlbertoPiccioli.Archivio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AlbertoPiccioli.Archivio.Tests/AlbertoPiccioli.Archivio.Tests.csproj" />
+  </Folder>
+</Solution>
