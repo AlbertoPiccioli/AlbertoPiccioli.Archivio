@@ -13,7 +13,7 @@ Non aprire una issue pubblica. Usa la segnalazione privata di GitHub: scheda **S
 ## Cosa fa la libreria per proteggerti
 
 - L'archivio su disco rifiuta i riferimenti che uscirebbero dalla cartella dei file (path traversal) e
-  `FileSystemStoreObject` riduce al solo nome i nomi di file con un percorso che arrivano dal browser.
+  `FileSystemStoreObject` sostituisce con `-` i separatori di cartella e `:` nei nomi dei file.
 - L'archivio Blob non usa nome e cartella per costruire il nome del blob: la chiave è l'ID del record.
 - Nessuna credenziale nel codice: su Azure l'accesso è con identità gestita (`DefaultAzureCredential`).
 

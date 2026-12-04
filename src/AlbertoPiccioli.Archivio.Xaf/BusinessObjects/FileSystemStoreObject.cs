@@ -275,8 +275,9 @@ namespace FileSystemData.BusinessObjects
         }
 
         /// <summary>
-        /// Il nome del file senza percorso (separatori '/' e '\' su ogni sistema) e senza i caratteri che
-        /// <see cref="ArchivioDisco"/> non accetta. Se non resta niente, "file".
+        /// Il nome del file con i separatori di cartella e ':' sostituiti da '-' ("RCT/RCO" diventa "RCT-RCO")
+        /// e senza caratteri di controllo. Se non resta niente, "file". Il nome viene dalle descrizioni dei
+        /// documenti e dal browser: con un separatore il file finirebbe in una sottocartella.
         /// </summary>
         public static string NomeSicuro(string nome)
         {
@@ -284,9 +285,11 @@ namespace FileSystemData.BusinessObjects
             {
                 return nome;
             }
-            var soloNome = nome[(nome.LastIndexOfAny(['/', '\\']) + 1)..];
-            var pulito = new string(soloNome.Where(c => c != ':' && !char.IsControl(c)).ToArray()).Trim();
-            return pulito.Length == 0 ? "file" : pulito;
+            var pulito = new string(nome
+                .Where(c => !char.IsControl(c))
+                .Select(c => c is '/' or '\\' or ':' ? '-' : c)
+                .ToArray()).Trim();
+            return pulito.Trim('.', '-', ' ').Length == 0 ? "file" : pulito;
         }
 
         public static string ReplaceInvalidChars(string input)

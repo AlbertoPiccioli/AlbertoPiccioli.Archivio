@@ -133,7 +133,10 @@ public sealed class ArchivioDiscoTests : IDisposable
     {
         { "azienda", @"..\..\..\fuori.txt" },
         { "azienda", "../../../fuori.txt" },
-        { "azienda", "sotto/fuori.txt" },
+        { "azienda", "/fuori.txt" },
+        { "azienda", @"\fuori.txt" },
+        { "azienda", "sotto//fuori.txt" },
+        { "azienda", "sotto/../../fuori.txt" },
         { "azienda", "nome:flusso.txt" },
         { "..", "fuori.txt" },
         { @"azienda\..\..", "fuori.txt" },
@@ -193,14 +196,37 @@ public sealed class ArchivioDiscoTests : IDisposable
         Assert.True(File.Exists(Path.Combine(cartella, "azienda", "2026", $"{file.ID}-verbale..firmato.v2.pdf")));
     }
 
+    [Fact]
+    public void Nome_salvato_con_una_barra_resta_leggibile_e_si_rinomina()
+    {
+        // Le versioni precedenti salvavano "IDEOLOGICA SRL-RCT/RCO.pdf" in una sottocartella.
+        var vecchio = new RiferimentoFile(Guid.NewGuid(), "azienda", "IDEOLOGICA SRL-RCT/RCO.pdf");
+        var sottocartella = Path.Combine(cartella, "azienda", $"{vecchio.ID}-IDEOLOGICA SRL-RCT");
+        Directory.CreateDirectory(sottocartella);
+        File.WriteAllText(Path.Combine(sottocartella, "RCO.pdf"), "polizza");
+
+        Assert.True(archivio.Esiste(vecchio));
+        using (var letto = new StreamReader(archivio.Apri(vecchio)))
+        {
+            Assert.Equal("polizza", letto.ReadToEnd());
+        }
+
+        var nuovo = vecchio with { FileName = FileSystemStoreObject.NomeSicuro(vecchio.FileName!) };
+        archivio.Rinomina(vecchio, nuovo);
+
+        Assert.Equal("IDEOLOGICA SRL-RCT-RCO.pdf", nuovo.FileName);
+        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{vecchio.ID}-IDEOLOGICA SRL-RCT-RCO.pdf")));
+    }
+
     [Theory]
-    [InlineData(@"C:\Users\mario\Documenti\attestato.pdf", "attestato.pdf")]
-    [InlineData("../../../appsettings.json", "appsettings.json")]
-    [InlineData(@"..\..\web.config", "web.config")]
-    [InlineData("nome:flusso.pdf", "nomeflusso.pdf")]
+    [InlineData("IDEOLOGICA SRL-RCT/RCO.pdf", "IDEOLOGICA SRL-RCT-RCO.pdf")]
+    [InlineData(@"C:\Users\mario\attestato.pdf", "C--Users-mario-attestato.pdf")]
+    [InlineData("../../../appsettings.json", "..-..-..-appsettings.json")]
+    [InlineData(@"..\..\web.config", "..-..-web.config")]
+    [InlineData("nome:flusso.pdf", "nome-flusso.pdf")]
     [InlineData("../", "file")]
     [InlineData("verbale firmato.pdf", "verbale firmato.pdf")]
-    public void NomeSicuro_tiene_solo_il_nome(string nome, string atteso)
+    public void NomeSicuro_senza_separatori_ne_due_punti(string nome, string atteso)
         => Assert.Equal(atteso, FileSystemStoreObject.NomeSicuro(nome));
 
     [Fact]
@@ -213,8 +239,8 @@ public sealed class ArchivioDiscoTests : IDisposable
         ((DevExpress.Persistent.Base.IFileData)file).LoadFromStream(@"..\..\..\web.config", new MemoryStream(Encoding.UTF8.GetBytes("x")));
         archivio.Salva(file.Riferimento, file.TempSourceStream);
 
-        Assert.Equal("web.config", file.FileName);
-        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{file.ID}-web.config")));
+        Assert.Equal("..-..-..-web.config", file.FileName);
+        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{file.ID}-..-..-..-web.config")));
     }
 
     [Fact]

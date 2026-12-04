@@ -14,10 +14,6 @@ public sealed class ArchivioDisco : IArchivioFile
 {
     private static readonly object syncRoot = new();
 
-    // Vietati nel nome del file su ogni sistema: separatori di cartella e ':' (su Windows indica unità o
-    // flussi alternativi NTFS). Anche i caratteri di controllo, controllati a parte.
-    private static readonly char[] VietatiNelNome = ['/', '\\', ':'];
-
     private const int DimensioneBuffer = 81920;
 
     private readonly Func<string> radice;
@@ -45,8 +41,8 @@ public sealed class ArchivioDisco : IArchivioFile
 
     /// <summary>
     /// Il percorso del file sotto <paramref name="radice"/>, o null se il riferimento non è completo o se
-    /// porterebbe fuori dalla radice: nome con separatori, ':' o caratteri di controllo, cartella assoluta,
-    /// che comincia con un separatore o con segmenti <c>.</c> e <c>..</c>.
+    /// porterebbe fuori dalla radice: nome o cartella con ':' o caratteri di controllo, assoluti, che
+    /// cominciano con un separatore o con segmenti <c>.</c> e <c>..</c>.
     /// </summary>
     public static string? Percorso(string radice, RiferimentoFile file)
     {
@@ -54,15 +50,30 @@ public sealed class ArchivioDisco : IArchivioFile
         {
             return null;
         }
-        // Cartella con '/' o '\' indifferentemente: su disco il separatore del sistema.
-        var cartella = (file.Folder ?? string.Empty).Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
-        var percorso = Path.Combine(radice, cartella, $"{file.ID}-{file.FileName}");
+        var cartella = Separatori(file.Folder ?? string.Empty);
+        var percorso = Path.Combine(radice, cartella, $"{file.ID}-{Separatori(file.FileName!)}");
         return DentroLaRadice(radice, percorso) ? percorso : null;
     }
 
-    /// <summary>Vero se il nome si può usare come nome di file: niente separatori, ':' o caratteri di controllo.</summary>
+    /// <summary>
+    /// Vero se il nome si può usare: niente ':' (su Windows unità o flussi alternativi NTFS) né caratteri
+    /// di controllo. I nomi nuovi non hanno separatori (<c>FileSystemStoreObject.NomeSicuro</c>); quelli
+    /// salvati da versioni precedenti con un '/' nella descrizione (per esempio "RCT/RCO") stanno in una
+    /// sottocartella e restano leggibili se, come la cartella, non cominciano con un separatore e non risalgono.
+    /// </summary>
     public static bool NomeAmmesso(string nome)
-        => nome.IndexOfAny(VietatiNelNome) < 0 && !nome.Any(char.IsControl);
+    {
+        if (nome.Contains(':') || nome.Any(char.IsControl) || nome[0] is '/' or '\\')
+        {
+            return false;
+        }
+        var segmenti = nome.Split('/', '\\');
+        return segmenti.Length == 1 || segmenti.All(segmento => segmento.Trim().Trim('.').Length > 0);
+    }
+
+    // '/' o '\' indifferentemente: su disco il separatore del sistema.
+    private static string Separatori(string percorso)
+        => percorso.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
 
     /// <summary>Vero se la cartella è relativa e non risale: niente radice, unità, ':' o segmenti <c>.</c> e <c>..</c>.</summary>
     public static bool CartellaAmmessa(string? cartella)

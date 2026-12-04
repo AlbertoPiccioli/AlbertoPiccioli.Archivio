@@ -52,10 +52,11 @@ entrambi gli archivi. `RealFileName` vale solo per il disco.
 ### Su disco
 
 Il percorso è `{Location}/{Folder}/{ID}-{FileName}`, come nell'esempio DevExpress da cui il modulo è
-nato. Nome e cartella possono arrivare dal browser: un nome con un percorso (`..\..\web.config`,
-`C:\Users\x\doc.pdf`) viene ridotto al solo nome al caricamento, e l'archivio rifiuta comunque i
-riferimenti che porterebbero fuori da `Location`: cartelle assolute, con `..` o che cominciano con un
-separatore, nomi con separatori o `:`.
+nato. Nome e cartella possono arrivare dal browser o da descrizioni scritte dagli utenti: al
+caricamento e quando si rinomina, `/`, `\` e `:` nel nome diventano `-` (`RCT/RCO` → `RCT-RCO`,
+`..\..\web.config` → `..-..-web.config`). L'archivio rifiuta comunque i riferimenti che porterebbero
+fuori da `Location`: nomi o cartelle assoluti, con `..`, con `:` o che cominciano con un separatore.
+I nomi con un `/` salvati da `FileSystemData` 1.x, finiti in una sottocartella, restano leggibili.
 
 ### Su Azure Blob
 
