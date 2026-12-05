@@ -8,7 +8,7 @@
 		<PackageVersion Include="DevExpress.ExpressApp" Version="[26.1.5,26.2)" />
 		<PackageVersion Include="DevExpress.ExpressApp.EFCore" Version="[26.1.5,26.2)" />
 		<PackageVersion Include="DevExpress.Persistent.BaseImpl.EFCore" Version="[26.1.5,26.2)" />
-		<PackageVersion Include="DevExpress.ExpressApp.CodeAnalysis" Version="26.1.5" />
+		<PackageVersion Include="DevExpress.ExpressApp.CodeAnalysis" Version="26.1.7" />
 	</ItemGroup>
 	<ItemGroup Label="Azure">
 		<PackageVersion Include="Azure.Storage.Blobs" Version="12.27.0" />
