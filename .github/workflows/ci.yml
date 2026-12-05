@@ -62,6 +62,10 @@ jobs:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Trusted Publishing su nuget.org: il token OIDC di GitHub si scambia con una API key temporanea.
+      id-token: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -81,10 +85,13 @@ jobs:
             --name piccioli --username ci --password "$PAT" --store-password-in-clear-text
           dotnet nuget push "artifacts/*.nupkg" --source piccioli --api-key az --skip-duplicate
 
-      # nuget.org, quando sarà il momento: Trusted Publishing (OIDC), nessuna API key da conservare.
-      # Serve "id-token: write" nelle permissions del job e il criterio configurato su nuget.org.
-      # - uses: NuGet/login@v1
-      #   id: login
-      #   with:
-      #     user: AlbertoPiccioli
-      # - run: dotnet nuget push "artifacts/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
+      # nuget.org con Trusted Publishing (OIDC): nessuna API key da conservare. Il criterio su nuget.org
+      # (utente AlbertoPiccioli) ammette questo repository, il file ci.yml e i pacchetti AlbertoPiccioli.*.
+      # La API key restituita vale un'ora. I .snupkg accanto ai .nupkg vengono inviati da soli.
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: AlbertoPiccioli
+
+      - name: Pubblica su nuget.org
+        run: dotnet nuget push "artifacts/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --skip-duplicate

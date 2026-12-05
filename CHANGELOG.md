@@ -1,5 +1,10 @@
 # Novità
 
+## 26.1.1
+
+- Prima versione pubblicata su nuget.org (Trusted Publishing da GitHub Actions). Il codice non cambia
+  rispetto alla 26.1.0.
+
 ## 26.1.0
 
 Prima versione come pacchetti, dal progetto `FileSystemData` (pacchetto `FileSystemData` 1.0.1) e dal
