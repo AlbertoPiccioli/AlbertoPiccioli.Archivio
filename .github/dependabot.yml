@@ -4,10 +4,20 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    # DevExpress si aggiorna a mano: la major decide la versione del pacchetto.
     ignore:
+      # DevExpress si aggiorna a mano: la major decide la versione del pacchetto.
       - dependency-name: "DevExpress.*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Dipendenze del pacchetto con intervallo [26.1.5,26.2): alzare il minimo costringerebbe chi usa
+      # il pacchetto ad aggiornare DevExpress. Il minimo si cambia a mano, solo se serve.
+      - dependency-name: "DevExpress.ExpressApp"
+      - dependency-name: "DevExpress.ExpressApp.EFCore"
+      - dependency-name: "DevExpress.Persistent.BaseImpl.EFCore"
+      # Le librerie di .NET seguono il TargetFramework (net10.0): la major cambia con quello.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
