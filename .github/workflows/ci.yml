@@ -67,7 +67,7 @@ jobs:
       # Trusted Publishing su nuget.org: il token OIDC di GitHub si scambia con una API key temporanea.
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: pacchetti
           path: artifacts
