@@ -51,12 +51,36 @@ entrambi gli archivi. `RealFileName` vale solo per il disco.
 
 ### Su disco
 
-Il percorso è `{Location}/{Folder}/{ID}-{FileName}`, come nell'esempio DevExpress da cui il modulo è
-nato. Nome e cartella possono arrivare dal browser o da descrizioni scritte dagli utenti: al
-caricamento e quando si rinomina, `/`, `\` e `:` nel nome diventano `-` (`RCT/RCO` → `RCT-RCO`,
-`..\..\web.config` → `..-..-web.config`). L'archivio rifiuta comunque i riferimenti che porterebbero
-fuori da `Location`: nomi o cartelle assoluti, con `..`, con `:` o che cominciano con un separatore.
-I nomi con un `/` salvati da `FileSystemData` 1.x, finiti in una sottocartella, restano leggibili.
+Il percorso è `{Location}/{Folder}/{ID}{estensione}`, con l'estensione di `FileName` in minuscolo e
+con le sole lettere e cifre (`Polizza – RCT.PDF` → `3f2504e0-….pdf`, `attestato.pdf'` → `3f2504e0-….pdf`). Il nome originale resta nel record (`FileName`) ed è quello
+proposto allo scaricamento: sul disco niente percorsi oltre 260 caratteri e niente caratteri (trattino
+lungo, apostrofo tipografico, accenti) che backup, zip e copie tra server alterano. Rinominare sposta il
+file solo se cambiano cartella o estensione. È lo schema di EzDoc e AHSI, che però lasciano l'estensione
+com'è scritta (EzDoc anche le maiuscole): l'archivio legge anche quei file, e salvarli o rinominarli in
+blocco li porta al nome pulito.
+
+La cartella invece arriva dal codice e resta com'è: l'archivio rifiuta le cartelle assolute, con `..`,
+con `:` o che cominciano con un separatore. Al caricamento e quando
+si rinomina, `/`, `\` e `:` nel nome diventano `-` (`RCT/RCO` → `RCT-RCO`).
+
+**File salvati fino alla 26.1.1** (`{ID}-{FileName}`, anche quelli in una sottocartella per un `/` nel
+nome): si leggono finché esiste solo il nome vecchio. Salvare, sostituire o rinominare il file lo porta al
+nome nuovo e toglie le copie `{ID}-…` rimaste. Per rinominarli tutti insieme c'è `RinominaArchivio`:
+
+```csharp
+var voci = RinominaArchivio.Analizza(cartellaFile, record);   // prova a vuoto: legge il disco, non cambia niente
+RinominaArchivio.ScriviRapporto(voci, "rapporto.csv");        // conflitti, file mancanti, nomi diversi dal record, copie vecchie
+var esito = RinominaArchivio.Esegui(voci, "registro.csv");    // rinomina; il registro serve per tornare indietro
+RinominaArchivio.Annulla("registro.csv");                     // ai nomi vecchi
+```
+
+I record si leggono con `CopiaArchivio.LeggiRecord(dbContext)`. Il portale può restare acceso durante la
+rinomina, ma deve già avere questa versione: quelle precedenti non trovano i file col nome nuovo.
+
+Le copie vecchie dello stesso ID (`{ID}-{nome precedente}`, anche in una sottocartella `{ID}-…/`), rimaste
+quando un documento è stato rinominato o sostituito con una versione precedente del pacchetto, non si
+toccano: finiscono nel rapporto per deciderne a mano. Sui dati di un portale del 3/12/2026 la rinomina di
+8.866 file ha richiesto 16 secondi, con 126 copie vecchie segnalate.
 
 ### Su Azure Blob
 

@@ -113,7 +113,8 @@ public static class CopiaArchivio
 
     /// <summary>
     /// Confronta record, file sul disco e blob già nel container. Non fa I/O: il percorso atteso di un
-    /// record è <c>{radice}/{Folder}/{ID}-{FileName}</c>, come <see cref="ArchivioDisco.Percorso(string, RiferimentoFile)"/>.
+    /// record è <c>{radice}/{Folder}/{ID}{estensione}</c> o, per i file salvati prima della 26.1.2,
+    /// <c>{radice}/{Folder}/{ID}-{FileName}</c> (<see cref="ArchivioDisco.PercorsiAmmessi"/>).
     /// </summary>
     public static Analisi Analizza(
         IReadOnlyCollection<RecordFile> records,
@@ -130,12 +131,16 @@ public static class CopiaArchivio
         foreach (var record in records)
         {
             idRecord.Add(record.ID);
-            var atteso = string.IsNullOrEmpty(record.FileName)
-                ? null
-                : Path.GetFullPath(Path.Combine(radice, record.Folder ?? string.Empty, $"{record.ID}-{record.FileName}"));
+            var ammessi = string.IsNullOrEmpty(record.FileName)
+                ? new List<string>()
+                : ArchivioDisco.PercorsiAmmessi(radice, new RiferimentoFile(record.ID, record.Folder, record.FileName)).Select(Path.GetFullPath).ToList();
+            var atteso = ammessi.FirstOrDefault();
             var candidati = perId[record.ID].ToList();
-            var file = candidati.FirstOrDefault(f => atteso is not null && string.Equals(Path.GetFullPath(f.Percorso), atteso, StringComparison.OrdinalIgnoreCase))
+            var file = ammessi
+                .Select(p => candidati.FirstOrDefault(f => string.Equals(Path.GetFullPath(f.Percorso), p, StringComparison.OrdinalIgnoreCase)))
+                .FirstOrDefault(f => f is not null)
                 ?? candidati.FirstOrDefault();
+            var alPostoGiusto = file is not null && ammessi.Contains(Path.GetFullPath(file.Percorso), StringComparer.OrdinalIgnoreCase);
             if (!collegati.Contains(record.ID))
             {
                 analisi.RecordOrfani.Add(record.ID);
@@ -149,7 +154,7 @@ public static class CopiaArchivio
 
             usati.Add(file.Percorso);
             analisi.DaCopiare.Add(new DaCopiare(record, file.Percorso, file.Dimensione));
-            if (atteso is null || !string.Equals(Path.GetFullPath(file.Percorso), atteso, StringComparison.OrdinalIgnoreCase))
+            if (!alPostoGiusto)
             {
                 analisi.Segnalazioni.Add(Voce(Categoria.PercorsoDiverso, record, file, nota: atteso is null ? "il record non ha nome" : $"atteso {atteso}"));
             }
@@ -233,7 +238,7 @@ public static class CopiaArchivio
         => db.Set<T>().IgnoreQueryFilters().Select(e => EF.Property<Guid?>(e, proprieta))
             .Where(g => g != null).Select(g => g!.Value).Distinct().ToList();
 
-    /// <summary>I file sotto la radice; l'ID è il GUID all'inizio del nome (<c>{ID}-{nome}</c>).</summary>
+    /// <summary>I file sotto la radice; l'ID è il GUID all'inizio del nome (<c>{ID}.pdf</c>, <c>{ID}</c> o <c>{ID}-{nome}</c>).</summary>
     public static List<FileSuDisco> LeggiFile(string radice)
     {
         var opzioni = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.System };
@@ -242,8 +247,18 @@ public static class CopiaArchivio
             .ToList();
     }
 
+    /// <summary>
+    /// Il GUID all'inizio del nome, se dopo c'è la fine, un punto (<c>{ID}{estensione}</c>) o un trattino
+    /// seguito da altro (<c>{ID}-{nome}</c>, nome delle versioni precedenti).
+    /// </summary>
     public static Guid? IdDalNome(string nome)
-        => nome.Length > 37 && nome[36] == '-' && Guid.TryParseExact(nome.AsSpan(0, 36), "D", out var id) ? id : null;
+    {
+        if (nome.Length < 36 || !Guid.TryParseExact(nome.AsSpan(0, 36), "D", out var id))
+        {
+            return null;
+        }
+        return nome.Length == 36 || nome[36] == '.' || (nome[36] == '-' && nome.Length > 37) ? id : null;
+    }
 
     public static List<string> LeggiBlob(BlobContainerClient container)
         => container.GetBlobs(BlobTraits.None, BlobStates.None, null, CancellationToken.None).Select(b => b.Name).ToList();

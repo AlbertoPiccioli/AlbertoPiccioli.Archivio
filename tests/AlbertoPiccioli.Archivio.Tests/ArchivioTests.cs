@@ -70,13 +70,13 @@ public sealed class ArchivioDiscoTests : IDisposable
     }
 
     [Fact]
-    public void Salva_Scrive_in_cartella_ID_nome_come_sempre()
+    public void Salva_Scrive_in_cartella_ID_ed_estensione_in_minuscolo()
     {
-        var file = new RiferimentoFile(Guid.NewGuid(), "azienda", "documento.pdf");
+        var file = new RiferimentoFile(Guid.NewGuid(), "azienda", "Documento — d’identità.PDF");
 
         var scritti = archivio.Salva(file, new MemoryStream(Encoding.UTF8.GetBytes("contenuto")));
 
-        var percorso = Path.Combine(cartella, "azienda", $"{file.ID}-documento.pdf");
+        var percorso = Path.Combine(cartella, "azienda", $"{file.ID}.pdf");
         Assert.Equal(9, scritti);
         Assert.True(File.Exists(percorso));
         Assert.Equal(percorso, archivio.Percorso(file));
@@ -112,8 +112,122 @@ public sealed class ArchivioDiscoTests : IDisposable
 
         file.Rename("lettera firmata.pdf");
 
-        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{file.ID}-lettera firmata.pdf")));
+        Assert.Equal("lettera firmata.pdf", file.FileName);
+        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{file.ID}.pdf")));
         Assert.Equal("ciao", Encoding.UTF8.GetString(file.LeggiTutto()!));
+
+        file.Rename("lettera firmata.docx");
+
+        Assert.False(File.Exists(Path.Combine(cartella, "azienda", $"{file.ID}.pdf")));
+        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{file.ID}.docx")));
+    }
+
+    // ---------------------------------------------------------------- nomi delle versioni precedenti
+
+    private string FileVecchio(RiferimentoFile file, string testo)
+    {
+        var percorso = Path.Combine(cartella, file.Folder!, $"{file.ID}-{file.FileName}");
+        Directory.CreateDirectory(Path.GetDirectoryName(percorso)!);
+        File.WriteAllText(percorso, testo);
+        return percorso;
+    }
+
+    [Fact]
+    public void File_col_nome_precedente_si_legge_finche_c_e_solo_quello()
+    {
+        var file = new RiferimentoFile(Guid.NewGuid(), "azienda", "Polizza – RCT.pdf");
+        var vecchio = FileVecchio(file, "polizza");
+
+        Assert.Equal(vecchio, archivio.Percorso(file));
+        Assert.True(archivio.Esiste(file));
+        Assert.Equal(7, archivio.Dimensione(file));
+        using var letto = new StreamReader(archivio.Apri(file));
+        Assert.Equal("polizza", letto.ReadToEnd());
+    }
+
+    [Fact]
+    public void Salvare_toglie_le_copie_col_nome_precedente()
+    {
+        var file = new RiferimentoFile(Guid.NewGuid(), "azienda", "contratto.pdf");
+        var vecchio = FileVecchio(file, "vecchio");
+        var conAltroNome = FileVecchio(file with { FileName = "bozza contratto.pdf" }, "bozza");
+        var altroId = FileVecchio(new RiferimentoFile(Guid.NewGuid(), "azienda", "contratto.pdf"), "altro");
+
+        archivio.Salva(file, new MemoryStream(Encoding.UTF8.GetBytes("nuovo")));
+
+        Assert.False(File.Exists(vecchio));
+        Assert.False(File.Exists(conAltroNome));
+        Assert.True(File.Exists(altroId));
+        Assert.Equal(Path.Combine(cartella, "azienda", $"{file.ID}.pdf"), archivio.Percorso(file));
+    }
+
+    [Fact]
+    public void Rinominare_porta_il_file_al_nome_nuovo()
+    {
+        var file = new RiferimentoFile(Guid.NewGuid(), "azienda", "visura.pdf");
+        var vecchio = FileVecchio(file, "visura");
+
+        archivio.Rinomina(file, file with { FileName = "visura camerale.pdf" });
+
+        Assert.False(File.Exists(vecchio));
+        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{file.ID}.pdf")));
+    }
+
+    [Fact]
+    public void Elimina_toglie_anche_il_file_col_nome_precedente()
+    {
+        var file = new RiferimentoFile(Guid.NewGuid(), "azienda", "visura.pdf");
+        var vecchio = FileVecchio(file, "visura");
+
+        archivio.Elimina(file);
+
+        Assert.False(File.Exists(vecchio));
+    }
+
+    [Fact]
+    public void Sostituire_il_file_con_uno_dello_stesso_formato_non_lascia_copie()
+    {
+        var file = NuovoFile("azienda", "attestato.pdf", "uno");
+        FileVecchio(file.Riferimento, "residuo");
+
+        ((DevExpress.Persistent.Base.IFileData)file).LoadFromStream("attestato firmato.pdf", new MemoryStream(Encoding.UTF8.GetBytes("due")));
+        archivio.Salva(file.Riferimento, file.TempSourceStream);
+
+        Assert.Equal([$"{file.ID}.pdf"], Directory.EnumerateFiles(Path.Combine(cartella, "azienda")).Select(Path.GetFileName));
+        Assert.Equal("due", Encoding.UTF8.GetString(file.LeggiTutto()!));
+    }
+
+    [Theory]
+    [InlineData("documento.pdf", ".pdf")]
+    [InlineData("FOTO.JPG", ".jpg")]
+    [InlineData("senza estensione", "")]
+    [InlineData("archivio.tar.gz", ".gz")]
+    [InlineData(@"C:\Users\mario\attestato.pdf", ".pdf")]
+    [InlineData("attestato.pdf'", ".pdf")]
+    [InlineData("documento.p:df", ".pdf")]
+    [InlineData("documento.pd?", ".pd")]
+    [InlineData("foto.jpègg", ".jpgg")]
+    [InlineData("nome.'", "")]
+    public void NomeSuDisco_e_ID_piu_estensione(string nome, string estensione)
+    {
+        var id = Guid.NewGuid();
+        Assert.Equal(id + estensione, ArchivioDisco.NomeSuDisco(new RiferimentoFile(id, "azienda", nome)));
+    }
+
+    [Fact]
+    public void File_con_l_estensione_come_scritta_si_legge_e_salvando_prende_il_nome_pulito()
+    {
+        var file = new RiferimentoFile(Guid.NewGuid(), "azienda", "attestato.pdf'");
+        var vecchio = Path.Combine(cartella, "azienda", $"{file.ID}.pdf'");
+        Directory.CreateDirectory(Path.GetDirectoryName(vecchio)!);
+        File.WriteAllText(vecchio, "uno");
+
+        Assert.Equal(vecchio, archivio.Percorso(file));
+        Assert.True(archivio.Esiste(file));
+
+        archivio.Salva(file, new MemoryStream(Encoding.UTF8.GetBytes("due")));
+
+        Assert.Equal([Path.Combine(cartella, "azienda", $"{file.ID}.pdf")], Directory.EnumerateFiles(Path.Combine(cartella, "azienda")));
     }
 
     [Fact]
@@ -129,15 +243,32 @@ public sealed class ArchivioDiscoTests : IDisposable
 
     // ---------------------------------------------------------------- percorsi fuori dall'archivio
 
+    public static TheoryData<string> NomiConPercorso => new()
+    {
+        @"..\..\..\fuori.txt",
+        "../../../fuori.txt",
+        "/fuori.txt",
+        @"\fuori.txt",
+        "sotto//fuori.txt",
+        "sotto/../../fuori.txt",
+        "nome:flusso.txt",
+    };
+
+    [Theory]
+    [MemberData(nameof(NomiConPercorso))]
+    public void Nome_con_un_percorso_resta_nella_cartella_del_file(string nome)
+    {
+        var file = new RiferimentoFile(Guid.NewGuid(), "azienda", nome);
+        var atteso = Path.Combine(cartella, "azienda", $"{file.ID}.txt");
+
+        archivio.Salva(file, new MemoryStream(new byte[] { 1 }));
+
+        Assert.Equal(atteso, archivio.Percorso(file));
+        Assert.Equal([atteso], Directory.EnumerateFiles(cartella, "*", SearchOption.AllDirectories));
+    }
+
     public static TheoryData<string?, string> RiferimentiFuori => new()
     {
-        { "azienda", @"..\..\..\fuori.txt" },
-        { "azienda", "../../../fuori.txt" },
-        { "azienda", "/fuori.txt" },
-        { "azienda", @"\fuori.txt" },
-        { "azienda", "sotto//fuori.txt" },
-        { "azienda", "sotto/../../fuori.txt" },
-        { "azienda", "nome:flusso.txt" },
         { "..", "fuori.txt" },
         { @"azienda\..\..", "fuori.txt" },
         { "azienda/.. /..", "fuori.txt" },
@@ -193,7 +324,7 @@ public sealed class ArchivioDiscoTests : IDisposable
 
         archivio.Salva(file, new MemoryStream(new byte[] { 1 }));
 
-        Assert.True(File.Exists(Path.Combine(cartella, "azienda", "2026", $"{file.ID}-verbale..firmato.v2.pdf")));
+        Assert.True(File.Exists(Path.Combine(cartella, "azienda", "2026", $"{file.ID}.pdf")));
     }
 
     [Fact]
@@ -215,7 +346,8 @@ public sealed class ArchivioDiscoTests : IDisposable
         archivio.Rinomina(vecchio, nuovo);
 
         Assert.Equal("IDEOLOGICA SRL-RCT-RCO.pdf", nuovo.FileName);
-        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{vecchio.ID}-IDEOLOGICA SRL-RCT-RCO.pdf")));
+        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{vecchio.ID}.pdf")));
+        Assert.False(Directory.Exists(sottocartella) && Directory.EnumerateFiles(sottocartella).Any());
     }
 
     [Theory]
@@ -240,7 +372,7 @@ public sealed class ArchivioDiscoTests : IDisposable
         archivio.Salva(file.Riferimento, file.TempSourceStream);
 
         Assert.Equal("..-..-..-web.config", file.FileName);
-        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{file.ID}-..-..-..-web.config")));
+        Assert.True(File.Exists(Path.Combine(cartella, "azienda", $"{file.ID}.config")));
     }
 
     [Fact]

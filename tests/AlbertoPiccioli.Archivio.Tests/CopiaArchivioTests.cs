@@ -27,6 +27,18 @@ public sealed class CopiaArchivioAnalisiTests
         => CopiaArchivio.Analizza(records.ToList(), collegati.ToHashSet(), files.ToList(), Radice, blobs);
 
     [Fact]
+    public void File_col_nome_ID_estensione_si_copia_senza_segnalazioni()
+    {
+        var r = NuovoRecord(nome: "Verbale – firmato.PDF");
+        var file = new FileSuDisco(r.ID, Path.Combine(Radice, "azienda", $"{r.ID}.pdf"), r.Size);
+
+        var analisi = Analizza(new[] { r }, new[] { r.ID }, new[] { file });
+
+        Assert.Equal(file.Percorso, Assert.Single(analisi.DaCopiare).Percorso);
+        Assert.Empty(analisi.Segnalazioni);
+    }
+
+    [Fact]
     public void Record_collegato_con_il_suo_file_si_copia_senza_segnalazioni()
     {
         var r = NuovoRecord();
@@ -118,10 +130,12 @@ public sealed class CopiaArchivioAnalisiTests
 
     [Theory]
     [InlineData("3f2504e0-4f89-11d3-9a0c-0305e82c3301-doc.pdf", true)]
-    [InlineData("3f2504e0-4f89-11d3-9a0c-0305e82c3301.pdf", false)]
+    [InlineData("3f2504e0-4f89-11d3-9a0c-0305e82c3301.pdf", true)]
+    [InlineData("3f2504e0-4f89-11d3-9a0c-0305e82c3301", true)]
+    [InlineData("3f2504e0-4f89-11d3-9a0c-0305e82c3301x.pdf", false)]
     [InlineData("3f2504e0-4f89-11d3-9a0c-0305e82c3301-", false)]
     [InlineData("documento.pdf", false)]
-    public void IdDalNome_riconosce_ID_trattino_nome(string nome, bool riconosciuto)
+    public void IdDalNome_riconosce_ID_estensione_e_ID_trattino_nome(string nome, bool riconosciuto)
         => Assert.Equal(riconosciuto, CopiaArchivio.IdDalNome(nome) is not null);
 
     [Fact]

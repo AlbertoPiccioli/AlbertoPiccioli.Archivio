@@ -1,5 +1,20 @@
 # Novità
 
+## 26.1.2
+
+- **Sul disco i file si chiamano `{ID}{estensione}`** (estensione in minuscolo, solo lettere e cifre:
+  `.pdf'` → `.pdf`) invece di
+  `{ID}-{FileName}`, come in EzDoc e AHSI: niente percorsi oltre 260 caratteri e niente caratteri che
+  backup e copie alterano. Il nome resta nel record. Un nome con un percorso non può più uscire dalla
+  cartella del file. Blob non cambia: la chiave era già l'ID.
+- I file col nome vecchio si leggono finché esistono; salvare, sostituire o rinominare li porta al nome
+  nuovo. `RinominaArchivio` li rinomina in blocco, con prova a vuoto, registro e annullamento, e segnala
+  senza toccarle le copie vecchie dello stesso ID.
+- Si leggono anche i file `{ID}{estensione com'è scritta}` di EzDoc e AHSI.
+- `ArchivioDisco.NomeSuDisco` e `ArchivioDisco.PercorsiAmmessi`; `CopiaArchivio` riconosce entrambi i nomi.
+- **Da sapere**: una versione precedente del pacchetto non trova i file salvati con la 26.1.2. Non tornare
+  indietro di versione dopo aver caricato o rinominato file.
+
 ## 26.1.1
 
 - Prima versione pubblicata su nuget.org (Trusted Publishing da GitHub Actions). Il codice non cambia
